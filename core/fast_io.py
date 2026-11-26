@@ -211,20 +211,30 @@ def preview(csv_path: str | Path, index: CsvIndex | None = None, n_points: int =
     bytes_per_row = len(sample) / max(1, sample.count(b"\n"))
 
     positions = np.linspace(header, max(header, end - block_bytes), n_points).astype(np.int64)
-    t, mins, maxs = [], [], []
+    pieces, t = [], []
     with open(path, "rb") as f:
         for pos in positions:
             f.seek(pos)
             buf = f.read(block_bytes)
             first = 0 if pos == header else buf.find(b"\n") + 1
             last = buf.rfind(b"\n") + 1
-            chunk = _parse(buf[first:last])
-            if not len(chunk):
+            piece = buf[first:last]
+            if not piece.strip():
                 continue
+            pieces.append(piece)
             t.append(_row_at_byte(int(pos + first), index, header, bytes_per_row) / fs_hz)
-            mins.append(chunk.min(axis=0))
-            maxs.append(chunk.max(axis=0))
-    mins, maxs = np.array(mins), np.array(maxs)
+    # Parse all pieces in one call: one parser call per piece cost about 1 ms each (~2 s in all).
+    rows = np.array([p.count(b",") for p in pieces], np.int64)  # one comma per row
+    data = _parse(b"".join(pieces))
+    if len(data) != rows.sum():  # unexpected lines (e.g. blank ones): parse piece by piece
+        parsed = [_parse(p) for p in pieces]
+        rows = np.array([len(d) for d in parsed], np.int64)
+        data = np.concatenate(parsed)
+    keep = rows > 0
+    starts = (np.cumsum(rows) - rows)[keep]
+    t = np.asarray(t)[keep]
+    mins = np.minimum.reduceat(data, starts, axis=0)
+    maxs = np.maximum.reduceat(data, starts, axis=0)
     return {"t": np.array(t), "adc1_min": mins[:, 0], "adc1_max": maxs[:, 0],
             "adc2_min": mins[:, 1], "adc2_max": maxs[:, 1]}
 
