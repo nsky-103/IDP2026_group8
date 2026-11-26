@@ -103,6 +103,26 @@ def start_load(path: Path) -> LoadJob:
     return job
 
 
+def warm_up() -> None:
+    """Start the worker processes in the background when the app opens, once per server.
+
+    On Windows starting them takes about 4 s; done here, the first file opened does not wait.
+    """
+    with _lock:
+        if getattr(_mod, "_warm_started", False):
+            return
+        _mod._warm_started = True  # type: ignore[attr-defined]
+
+    def run() -> None:
+        try:
+            fast_io, _, _ = _core_imports()
+            fast_io.start_workers()
+        except Exception:  # the load itself will start the workers and report errors
+            pass
+
+    threading.Thread(target=run, daemon=True).start()
+
+
 def _core_imports():
     import signal_io
     signal_io._ensure_core_on_path()

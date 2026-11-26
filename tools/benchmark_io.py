@@ -6,8 +6,10 @@ Run it from the repository root, with the viewer's environment (visualizer/.venv
 
   1. This computer      OS, CPU cores, RAM, which speed-ups (numba, pyarrow) are installed
   2. First open         the viewer's steps, measured FIRST so the file is read from disk
-                        (run `sudo purge` on macOS just before, or restart, for a true first open)
-  3. File in memory     the same steps again (the OS now keeps the file in memory) + zoomed windows
+                        (run `sudo purge` on macOS just before, or restart, for a true first open);
+                        includes starting the worker processes, which the viewer does when it opens
+  3. File in memory     the same steps again (the OS now keeps the file in memory, the workers
+                        are already running) + zoomed windows
   4. Second open        from the app's cache (~/.cache/idp2026 is not touched: a temp folder is used)
   5. Old methods        first viewer (csv module, one process) and a pandas chunked reader
                         (as in udgithubit/IDP scripts/demo_preprocessing_standalone.py);
@@ -181,6 +183,8 @@ def main() -> None:
     def open_steps(label: str):
         """The viewer's first-open steps, one line each. Returns (times, index, summary)."""
         t = {}
+        t["pool"] = line(f"{label}: start worker processes", timed(lambda: fast_io.start_workers(w, wait=True))[0],
+                         "(0 when already running)")
         t["preview"] = line(f"{label}: rough preview (no index)", timed(lambda: fast_io.preview(path))[0])
         t["index"], idx = timed(lambda: fast_io.build_index(path, workers=w))
         line(f"{label}: row index (reads the whole file)", t["index"], f"({size / 1e6 / t['index']:,.0f} MB/s)")
@@ -190,8 +194,8 @@ def main() -> None:
         line(f"{label}: Part A (median + SG + ALS, sigma)", t["part_a"])
         t["part_b"], (pieces, _) = timed(lambda: detection.find_pieces(clean))
         line(f"{label}: Part B (pieces and labels)", t["part_b"], f"({len(pieces)} pieces)")
-        t["total"] = t["index"] + t["summary"] + t["part_a"] + t["part_b"]
-        line(f"{label}: total (index + summary + A + B)", t["total"])
+        t["total"] = t["pool"] + t["index"] + t["summary"] + t["part_a"] + t["part_b"]
+        line(f"{label}: total (workers + index + summary + A + B)", t["total"])
         return t, idx, summ
 
     print("\n2. First open (measured first, so the file is read from disk if it is not in memory)\n"
@@ -228,12 +232,14 @@ def main() -> None:
             line(name, dt * size / len(buf), f"(~{len(buf) / 1e6 / dt:,.0f} MB/s, estimate)")
 
     print("\n6. Summary\n   the main numbers, memory use, and a check that the 1 kHz data match the CSV")
+    fast_io.shutdown_workers()                  # new workers, so they see the setting below
     os.environ["IDP_NO_PYARROW"] = "1"          # workers inherit it: parse with pandas
     keep = fast_io.NUMBA_MIN_BYTES
     fast_io.NUMBA_MIN_BYTES = 1 << 62           # and no numba
     t_pandas = timed(lambda: fast_io.summarize(idx, workers=w))[0]
     fast_io.NUMBA_MIN_BYTES = keep
     del os.environ["IDP_NO_PYARROW"]
+    fast_io.shutdown_workers()
     RESULT["1 kHz summary (pandas parser), in memory"] = round(t_pandas, 3)
     print(f"  1 kHz summary, file in memory: pandas parser {t_pandas:.2f} s -> {method} {warm['summary']:.2f} s"
           f"  ({t_pandas / warm['summary']:.1f}x faster)")

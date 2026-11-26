@@ -53,6 +53,7 @@ signal_io._ensure_core_on_path()  # `core` lives next to this folder
 def main() -> None:
     st.set_page_config(page_title="Marginum Signal Viewer", layout="wide")
     style.inject_css()
+    load_jobs.warm_up()  # start the worker processes before a file is chosen
 
     # header_left, header_right = st.columns([1, 2])
     # header_left.markdown('<div class="sv-title">Signal Viewer</div>', unsafe_allow_html=True)
