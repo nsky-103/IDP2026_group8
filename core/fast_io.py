@@ -16,8 +16,11 @@ reduces each block in one compiled pass instead (about 2.8x faster per block tha
 identical result) for files over NUMBA_MIN_BYTES; the first run compiles it once and caches
 it next to this file.
 
-Worker processes need about 0.4 GB of RAM each. Callers that start the pool must be
-importable modules (Windows uses "spawn"), and scripts must use ``if __name__ == "__main__":``.
+Worker processes need about 0.4 GB of RAM each while they work. build_index and summarize
+share one pool that stays alive (see worker_pool); a viewer can call start_workers() when it
+opens so the first file does not wait for the workers to start. Callers that start the pool
+must be importable modules (Windows uses "spawn"), and scripts must use
+``if __name__ == "__main__":``.
 """
 
 from __future__ import annotations
@@ -25,13 +28,13 @@ from __future__ import annotations
 import importlib.util
 import io
 import os
+import threading
 import time
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
-import pandas as pd
 
 DTYPE = np.int16
 DEFAULT_FS_HZ = 50_000.0
@@ -101,8 +104,8 @@ def build_index(csv_path: str | Path, n_blocks: int = 1024, workers: int | None 
     """Count lines per block in parallel. Reads the file once, parses nothing."""
     path = Path(csv_path)
     bounds = _block_bounds(path, n_blocks)
-    with ProcessPoolExecutor(workers or default_workers()) as ex:
-        counts = list(ex.map(_count_lines, [(str(path), a, b) for a, b in bounds], chunksize=16))
+    counts = list(worker_pool(workers).map(_count_lines, [(str(path), a, b) for a, b in bounds],
+                                           chunksize=16))
     with open(path, "rb") as f:
         f.seek(-1, os.SEEK_END)
         if f.read(1) != b"\n":
@@ -115,24 +118,40 @@ def build_index(csv_path: str | Path, n_blocks: int = 1024, workers: int | None 
 
 # ---------------------------------------------------------------- reading
 
-try:
-    if os.environ.get("IDP_NO_PYARROW"):  # set by tools/benchmark_io.py to time the pandas path
-        raise ImportError
-    import pyarrow as _pa
-    import pyarrow.csv as _pacsv
-except ImportError:  # pandas fallback, about 1.6x slower
-    _pa = None
+# pyarrow and pandas are imported on the first parse, not with this module: worker processes
+# that only run the numba path never need them, and on Windows pandas alone adds ~1.7 s to
+# every worker start.
+_parser = None
+
+
+def _get_parser():
+    """("pyarrow", pyarrow, pyarrow.csv), or ("pandas", pandas, None) as the fallback."""
+    global _parser
+    if _parser is None:
+        try:
+            if os.environ.get("IDP_NO_PYARROW"):  # set by tools/benchmark_io.py to time the pandas path
+                raise ImportError
+            import pyarrow
+            import pyarrow.csv
+
+            _parser = ("pyarrow", pyarrow, pyarrow.csv)
+        except ImportError:  # pandas fallback, about 1.6x slower
+            import pandas
+
+            _parser = ("pandas", pandas, None)
+    return _parser
 
 
 def _parse(buf: bytes) -> np.ndarray:
     if not buf.strip():
         return np.empty((0, 2), DTYPE)
-    if _pa is None:
-        return pd.read_csv(io.BytesIO(buf), header=None, dtype=DTYPE, engine="c").to_numpy()
-    table = _pacsv.read_csv(
+    name, lib, csv_mod = _get_parser()
+    if name == "pandas":
+        return lib.read_csv(io.BytesIO(buf), header=None, dtype=DTYPE, engine="c").to_numpy()
+    table = csv_mod.read_csv(
         io.BytesIO(buf),
-        read_options=_pacsv.ReadOptions(autogenerate_column_names=True, use_threads=False),
-        convert_options=_pacsv.ConvertOptions(column_types={"f0": _pa.int16(), "f1": _pa.int16()}),
+        read_options=csv_mod.ReadOptions(autogenerate_column_names=True, use_threads=False),
+        convert_options=csv_mod.ConvertOptions(column_types={"f0": lib.int16(), "f1": lib.int16()}),
     )
     return np.column_stack([table.column(0).to_numpy(), table.column(1).to_numpy()])
 
@@ -192,20 +211,30 @@ def preview(csv_path: str | Path, index: CsvIndex | None = None, n_points: int =
     bytes_per_row = len(sample) / max(1, sample.count(b"\n"))
 
     positions = np.linspace(header, max(header, end - block_bytes), n_points).astype(np.int64)
-    t, mins, maxs = [], [], []
+    pieces, t = [], []
     with open(path, "rb") as f:
         for pos in positions:
             f.seek(pos)
             buf = f.read(block_bytes)
             first = 0 if pos == header else buf.find(b"\n") + 1
             last = buf.rfind(b"\n") + 1
-            chunk = _parse(buf[first:last])
-            if not len(chunk):
+            piece = buf[first:last]
+            if not piece.strip():
                 continue
+            pieces.append(piece)
             t.append(_row_at_byte(int(pos + first), index, header, bytes_per_row) / fs_hz)
-            mins.append(chunk.min(axis=0))
-            maxs.append(chunk.max(axis=0))
-    mins, maxs = np.array(mins), np.array(maxs)
+    # Parse all pieces in one call: one parser call per piece cost about 1 ms each (~2 s in all).
+    rows = np.array([p.count(b",") for p in pieces], np.int64)  # one comma per row
+    data = _parse(b"".join(pieces))
+    if len(data) != rows.sum():  # unexpected lines (e.g. blank ones): parse piece by piece
+        parsed = [_parse(p) for p in pieces]
+        rows = np.array([len(d) for d in parsed], np.int64)
+        data = np.concatenate(parsed)
+    keep = rows > 0
+    starts = (np.cumsum(rows) - rows)[keep]
+    t = np.asarray(t)[keep]
+    mins = np.minimum.reduceat(data, starts, axis=0)
+    maxs = np.maximum.reduceat(data, starts, axis=0)
     return {"t": np.array(t), "adc1_min": mins[:, 0], "adc1_max": maxs[:, 0],
             "adc2_min": mins[:, 1], "adc2_max": maxs[:, 1]}
 
@@ -325,17 +354,69 @@ def summarize(index: CsvIndex, factor: int = 50, workers: int | None = None,
     use_numba = HAVE_NUMBA and index.path.stat().st_size >= NUMBA_MIN_BYTES
     jobs = [(str(index.path), int(a), int(b), int(r), factor, use_numba)
             for a, b, r in zip(index.byte_starts, index.byte_ends, index.row_starts)]
-    with ProcessPoolExecutor(workers or default_workers()) as ex:
-        for i, (g0, s, c, mn, mx) in enumerate(ex.map(_summarize_block, jobs, chunksize=4)):
-            sl = slice(g0, g0 + len(c))
-            total[sl] += s
-            count[sl] += c
-            lo[sl] = np.minimum(lo[sl], mn)
-            hi[sl] = np.maximum(hi[sl], mx)
-            mean[sl] = total[sl] / count[sl, None].astype(np.float32)
-            if progress_callback:
-                progress_callback((i + 1) / len(jobs))
-            if partial_callback and time.perf_counter() - last >= partial_interval_s:
-                partial_callback(result)
-                last = time.perf_counter()
+    for i, (g0, s, c, mn, mx) in enumerate(worker_pool(workers).map(_summarize_block, jobs, chunksize=4)):
+        sl = slice(g0, g0 + len(c))
+        total[sl] += s
+        count[sl] += c
+        lo[sl] = np.minimum(lo[sl], mn)
+        hi[sl] = np.maximum(hi[sl], mx)
+        mean[sl] = total[sl] / count[sl, None].astype(np.float32)
+        if progress_callback:
+            progress_callback((i + 1) / len(jobs))
+        if partial_callback and time.perf_counter() - last >= partial_interval_s:
+            partial_callback(result)
+            last = time.perf_counter()
     return result
+
+
+# ---------------------------------------------------------------- worker processes
+
+# One pool for build_index and summarize, started on first use and kept until the program
+# ends. On Windows each new worker costs about 4 s (Python start, imports, loading the numba
+# kernel), and the first open used to pay this twice. An idle worker keeps its imports in
+# memory (roughly 0.1-0.2 GB each).
+_pool: ProcessPoolExecutor | None = None
+_pool_workers = 0
+_pool_lock = threading.Lock()
+
+
+def _init_worker() -> None:
+    """Runs once in each new worker: load the compiled numba kernel now, not on the first block."""
+    if HAVE_NUMBA:
+        _summarize_block_nb(np.frombuffer(b"0,0\n", np.uint8), 0, 50)
+
+
+def worker_pool(workers: int | None = None) -> ProcessPoolExecutor:
+    """The shared worker pool. Asking for another number of workers replaces it, so do not
+    do that while another thread is still using the pool."""
+    global _pool, _pool_workers
+    n = workers or default_workers()
+    with _pool_lock:
+        if _pool is not None and (_pool_workers != n or getattr(_pool, "_broken", False)):
+            _pool.shutdown(wait=False, cancel_futures=True)
+            _pool = None
+        if _pool is None:
+            _pool = ProcessPoolExecutor(n, initializer=_init_worker)
+            _pool_workers = n
+        return _pool
+
+
+def start_workers(workers: int | None = None, wait: bool = False) -> None:
+    """Start every worker now (e.g. when the viewer opens), so the first file does not wait.
+
+    With wait=False this returns at once and the workers start in the background.
+    """
+    pool = worker_pool(workers)
+    futures = [pool.submit(os.getpid) for _ in range(_pool_workers)]
+    if wait:
+        for f in futures:
+            f.result()
+
+
+def shutdown_workers() -> None:
+    """Stop the shared pool (the next call starts a new one). Used by the benchmarks."""
+    global _pool
+    with _pool_lock:
+        if _pool is not None:
+            _pool.shutdown(wait=True)
+            _pool = None

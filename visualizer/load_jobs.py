@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import sys
 import threading
+from concurrent.futures import Future
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -103,6 +104,40 @@ def start_load(path: Path) -> LoadJob:
     return job
 
 
+def warm_up() -> None:
+    """Start the worker processes in the background when the app opens, once per server.
+
+    On Windows starting them takes about 4 s; done here, the first file opened does not wait.
+    """
+    with _lock:
+        if getattr(_mod, "_warm_started", False):
+            return
+        _mod._warm_started = True  # type: ignore[attr-defined]
+
+    def run() -> None:
+        try:
+            fast_io, _, _ = _core_imports()
+            fast_io.start_workers()
+        except Exception:  # the load itself will start the workers and report errors
+            pass
+
+    threading.Thread(target=run, daemon=True).start()
+
+
+def _start_thread(fn, *args) -> Future:
+    """Run fn(*args) in a new thread; .result() waits for it and re-raises its error."""
+    future: Future = Future()
+
+    def run() -> None:
+        try:
+            future.set_result(fn(*args))
+        except BaseException as exc:  # handed to whoever calls .result()
+            future.set_exception(exc)
+
+    threading.Thread(target=run, daemon=True).start()
+    return future
+
+
 def _core_imports():
     import signal_io
     signal_io._ensure_core_on_path()
@@ -147,6 +182,9 @@ def _run_job(job: LoadJob) -> None:
                      message="Ready (disk cache)", milestone="ready")
             return
 
+        # The index is built by the worker processes while this thread makes the preview.
+        indexing = _start_thread(fast_io.build_index, csv_path)
+
         # #21: rough preview first (no index) so the UI can paint in ~1 s.
         job.status = "preview"
         job.message = "Rough preview…"
@@ -161,7 +199,7 @@ def _run_job(job: LoadJob) -> None:
                  message="Building index…", milestone="preview")
 
         job.status = "indexing"
-        index = fast_io.build_index(csv_path)
+        index = indexing.result()
         rec = signal_io.Recording(
             path=csv_path, index=index, summary=None, preview=preview,
             phase="preview",
