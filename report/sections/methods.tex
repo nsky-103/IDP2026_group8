@@ -1,11 +1,13 @@
 \section{Materials and methods}
 
 \subsection{Fast reading and reduction to \SI{1}{\kilo\hertz}}
-The file is split into 1024 blocks whose lines are counted in parallel to build a row index,
-so any time window can be read directly. The blocks are then reduced to the mean, minimum and
-maximum of every 50 samples (\SI{50}{\kilo\hertz} $\rightarrow$ \SI{1}{\kilo\hertz}).
-The signal has no content above about \SI{500}{\hertz}, so the \SI{1}{\milli\second} mean keeps
-99.3--99.9\,\% of the peak height. The index and summary are cached for later opens.
+The file is split into 1024 blocks, and the lines in each block are counted in parallel to
+build a row index. This means that any time period can then be accessed directly. Following
+this, each block is reduced to the average, minimum and maximum values for every group of 50
+samples (\SI{50}{\kilo\hertz} $\rightarrow$ \SI{1}{\kilo\hertz}). As there is no information in
+the signal at frequencies above about \SI{500}{\hertz}, \SI{1}{\milli\second} averaging retains
+99.3--99.9\,\% of the original peak amplitude. The index and the \SI{1}{\kilo\hertz} summary
+are stored so that they can be accessed when the file is opened again.
 
 \input{sections/partA_methods}
 
