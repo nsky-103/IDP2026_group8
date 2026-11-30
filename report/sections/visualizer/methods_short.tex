@@ -7,7 +7,7 @@ recording the suctions happen, and to try detection parameters without leaving t
 From these we set three requirements: something must be on screen within seconds even for a
 multi-gigabyte file, a zoomed view must show the exact samples and not an approximation, and
 every detected piece must be reachable with one click. We used Streamlit because the whole tool
-is written in Python and calls the analysis code in \texttt{core/} directly, so the viewer and
+is written in Python and calls the analysis code in \texttt{core/} directly, so the visualizer and
 the command line (\texttt{tools/run\_pipeline.py}) give the same pieces.
 
 The page has three columns (Figure~\ref{fig:vis-layout}). The left column holds the settings:
@@ -20,7 +20,7 @@ selected piece, the list of pieces and the detection summary. Each area is one m
 a list of parameters, and every algorithm returns the same table of events, so a new algorithm
 needs no interface code; at present only the pipeline of
 Sections~\ref{sec:detection-methods} and~\ref{sec:amount-methods} is registered. The amount of
-tissue is not shown in the viewer, because the area per millilitre depends on the concentration.
+tissue is not shown in the visualizer, because the area per millilitre depends on the concentration.
 
 \begin{figure}[H]
   \centering
@@ -34,7 +34,7 @@ tissue is not shown in the viewer, because the area per millilitre depends on th
 
 Opening a file follows a coarse-first path in a background job. A lightweight preview and the
 row index appear first, so the user can browse immediately. The recording is then reduced to a
-\SI{1}{\kilo\hertz} summary (mean and envelope), which detection and the accurate detail views
+\SI{1}{\kilo\hertz} summary (mean and envelope), which detection and the accurate detail window
 need, and the index and summary are cached on disk so that later opens skip most of the work.
 The overview shows the whole recording from at most 4000 points, each with the minimum and
 maximum of the samples it stands for, so short peaks stay visible even in a recording of
@@ -51,12 +51,12 @@ splits the series into buckets and keeps, in each bucket, the point that forms t
 triangle with the previously selected point and the average of the next bucket. At the same point
 budget it preserves peaks and troughs better than taking every $n$th sample, which matters when
 reviewing fluorescence spikes. After detection, accepted pieces are marked at their peaks and
-rejected peaks (water) in grey.
+rejected events (water) in grey.
 
 The activity heatmap folds a recording of several hours into rows, like lines of text. Each row
 covers a fixed length of time (by default \SI{1}{\minute}, divided into 60 cells), so the whole
 recording is seen as a compact block. The colour of a cell is the peak-to-peak amplitude of
-Sensor~2, and after detection it is the number of detected pieces. A click on a cell centres the
+\texttt{adc2}, and after detection it is the number of detected pieces. A click on a cell centres the
 viewing window there, so the user can jump to the suctions directly. After detection, the accepted
 pieces (\texttt{dyed} and \texttt{solid\_no\_dye}) are listed as \texttt{E1}, \texttt{E2},
 \ldots, ordered by descending amplitude, and selecting a row centres the detail window on that
