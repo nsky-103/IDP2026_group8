@@ -1,7 +1,7 @@
 % Owner: Keito
 \subsubsection{Overview window}
 \label{sec:vis-overview}
-The overview at the top of the centre column shows the whole recording at once
+The overview at the top of the center column shows the whole recording at once
 (Figure~\ref{fig:vis-overview}). It is drawn from at most 4000 points, each with the
 minimum and maximum of the samples it stands for, so short peaks remain visible even in
 a recording of several hours. Before the \SI{1}{\kilo\hertz} summary is ready the strip
@@ -10,9 +10,9 @@ shows the time of every piece.
 
 A frame on the overview marks the \emph{viewing window}, the time range shown in the
 detail window (Section~\ref{sec:vis-detail}). The user can drag the inside of the frame
-to move it, drag either side to change its width, or press outside the frame to centre
+to move it, drag either side to change its width, or press outside the frame to center
 it there. A slider below the strip sets the width directly (in steps of
-\SI{0.1}{\second}) and keeps the centre. The window is at least \SI{0.5}{\second} wide
+\SI{0.1}{\second}) and keeps the center. The window is at least \SI{0.5}{\second} wide
 and at most the whole recording; a new recording opens with the first \SI{5}{\second}.
 We wanted one frame that is both moved and resized by dragging, so the strip is a small
 custom component drawn on a canvas, which sends the new start and
