@@ -1,63 +1,70 @@
 \subsection{Visualizer}
 \label{sec:visualizer-methods}
-Large Marginum CSV files are several gigabytes at \SI{50}{\kilo\hertz}, so they cannot be loaded
-and plotted as one dense series in a browser. We built an interactive Streamlit application
-with three aims: to check the detected pieces against the raw signal, to find where in a long
-recording the suctions happen, and to try detection parameters without leaving the browser.
-From these we set three requirements: something must be on screen within seconds even for a
-multi-gigabyte file, a zoomed view must show the exact samples and not an approximation, and
-every detected piece must be reachable with one click. We used Streamlit because the whole tool
-is written in Python and calls the analysis code in \texttt{core/} directly, so the visualizer and
-the command line (\texttt{tools/run\_pipeline.py}) give the same pieces.
+A \SI{50}{\kilo\hertz} Marginum data file can be several gigabytes in size so cannot easily be
+imported into and graphed by a browser. An application was therefore created to view these
+files. It is used to locate the suctions within a file and to validate the detected pieces
+against the original data. Based upon this we defined our requirements. Ideally, the initial
+display of a multi-gigabyte file should occur rapidly. When zooming, the graph should not be
+downsampled so heavily that short peaks are lost. Finally, individual detected pieces should be
+able to be selected with a single mouse-click. We selected Streamlit because it allows the
+whole application to be written in Python. The visualizer imports and runs analysis code directly from within the
+\texttt{core/} folder to detect pieces.
 
-The page has three columns (Figure~\ref{fig:vis-layout}). The left column holds the settings:
-loading a recording, the channels, the heatmap, and the detection parameters with the
-\emph{Detect peaks} button. The centre column holds the overview of the whole recording and the
-detail window below it. The right column holds the activity heatmap and the results: the
-selected piece, the list of pieces and the detection summary. Each area is one module in
-\texttt{panels/}, and everything that must survive Streamlit's re-runs is kept in
-\texttt{state.py}. Detection algorithms are registered in \texttt{detectors.py} as a function with
-a list of parameters, and every algorithm returns the same table of events, so a new algorithm
-needs no interface code; at present only the pipeline of
-Sections~\ref{sec:detection-methods} and~\ref{sec:amount-methods} is registered. The amount of
-tissue is not shown in the visualizer, because the area per millilitre depends on the concentration.
+Figure~\ref{fig:vis-layout} shows the layout. The left column holds data import and the
+controls, including the detection parameters and the \emph{Detect peaks} button. The center
+column holds the general display of the whole file and, below it, the detail display. The right
+column holds the data heat-map and the list of detected pieces.
 
 \begin{figure}[H]
   \centering
   \setlength{\fboxsep}{0pt}%
   \fbox{\includegraphics[width=0.62\linewidth]{img/app.pdf}}
-  \caption{The visualizer. Left: loading and settings. Centre: overview of the whole
-           recording with the viewing window, and the detail window. Right: activity
-           heatmap and the detected pieces.}
+  \caption{The visualizer. Left: data import and controls. Center: general data display with
+           the window, and the detail display. Right: data heat-map and detected pieces.}
   \label{fig:vis-layout}
 \end{figure}
 
-Opening a file follows a coarse-first path in a background job. A lightweight preview and the
-row index appear first, so the user can browse immediately. The recording is then reduced to a
-\SI{1}{\kilo\hertz} summary (mean and envelope), which detection and the accurate detail window
-need, and the index and summary are cached on disk so that later opens skip most of the work.
-The overview shows the whole recording from at most 4000 points, each with the minimum and
-maximum of the samples it stands for, so short peaks stay visible even in a recording of
-several hours. A frame on the overview marks the \emph{viewing window}, which is shown in the
-detail window. The frame is dragged to move it, and its sides are dragged to change its width.
-The window is stored once in \texttt{state.py}, and every control (the frame, the width slider,
-the zoom and pan buttons, the heatmap and the list of pieces) changes it through the same
-function, so all views always show the same range.
+In the background, a file is imported and analyzed at low resolution. Almost instantly, a
+preliminary data display and information about the data row index becomes available. While
+this is being processed further to produce a \SI{1}{\kilo\hertz} summary of the file, the user
+can interact with both the preliminary display and index. Both the summary and index are saved
+to disk. Thus, when a file is opened a second time, typically most processing is avoided.
 
-The detail window reads the exact samples of the window on demand. A short window can still hold
-hundreds of thousands of points, so the traces are downsampled for display with the
-Largest-Triangle-Three-Buckets (LTTB) algorithm of Steinarsson~\cite{steinarsson2013}. LTTB
-splits the series into buckets and keeps, in each bucket, the point that forms the largest
-triangle with the previously selected point and the average of the next bucket. At the same point
-budget it preserves peaks and troughs better than taking every $n$th sample, which matters when
-reviewing fluorescence spikes (Figure~\ref{fig:lttb}). After detection, accepted pieces are
-marked at their peaks and rejected events (water) in grey.
+There are two general data displays. The data heat-map is produced by organizing the data into
+rows. By default, each row is one minute long and contains 60 cells. Cells are then colored
+either by the Sensor~2 peak-to-peak amplitude or (after running detection) by the number of
+detected pieces. For multi-hour files, this enables suctions to easily be identified. The
+general display graphs data, using no more than 4000 data points. Each data point shows the
+lowest and highest value of the data it represents so as not to miss small data peaks. A window
+is superimposed upon the general display. This can be moved and the width adjusted by dragging
+its sides. The window details, along with all other information that must survive Streamlit's
+re-runs, are saved in \texttt{state.py}. The window can be changed from the general display, the
+width slider, the zoom and pan buttons, the heat-map and the list of pieces, all through the
+same function. Consequently, all displays show data for the same time period.
 
-The activity heatmap folds a recording of several hours into rows, like lines of text. Each row
-covers a fixed length of time (by default \SI{1}{\minute}, divided into 60 cells), so the whole
-recording is seen as a compact block. The colour of a cell is the peak-to-peak amplitude of
-\texttt{adc2}, and after detection it is the number of detected pieces. A click on a cell centres the
-viewing window there, so the user can jump to the suctions directly. After detection, the accepted
-pieces (\texttt{dyed} and \texttt{solid\_no\_dye}) are listed as \texttt{E1}, \texttt{E2},
-\ldots, ordered by descending amplitude, and selecting a row centres the detail window on that
-piece.
+As and when required, the detail display accesses the original data corresponding to the
+current window. Despite potentially being relatively small, a window can still contain many
+hundreds of thousands of data points. To keep the page responsive, at most 20\,000 points are
+drawn by default. At \SI{50}{\kilo\hertz}, a window of up to \SI{0.4}{\second} is therefore drawn
+in full. Longer windows are simplified using the Largest-Triangle-Three-Buckets (LTTB)
+method~\cite{steinarsson2013}, and windows longer than \SI{60}{\second} are drawn from the
+\SI{1}{\kilo\hertz} summary. LTTB groups data into `buckets'. Within each bucket, it retains the
+data point that forms the largest triangle with the point retained from the preceding bucket and
+the average of the subsequent bucket. Each displayed point is therefore real data, not an
+average. Compared to selecting every $n$th data point, this method provides superior retention
+of data peaks and troughs given an equivalent number of points. This is especially crucial for
+brief fluorescent peaks.
+
+Analysis methods are defined in \texttt{detectors.py}. Each is a function accompanied by
+associated parameter values. As all methods output identical event tables, no additional
+interface coding is required when adding a new method. Currently only that described in
+Sections~\ref{sec:detection-methods} and~\ref{sec:amount-methods} is defined. Typically, the
+default parameter values specified for this method, as detailed in this report, remain
+unaltered. However, parameters may have to be amended if data was collected under differing
+circumstances (for instance if the gain was different). Under such circumstances, the no-dye
+level will require re-determination. Post-detection, the detail display highlights accepted
+pieces at their peak. Rejected peaks (representing water) are displayed in gray. Accepted pieces
+(either \texttt{dyed} or \texttt{solid\_no\_dye}) are listed in descending amplitude order as
+\texttt{E1}, \texttt{E2} etc.\ in the right-hand column. Clicking upon a row moves the window to
+the associated piece. The amount of tissue is not displayed by the visualizer, as the area per
+milliliter depends upon the concentration.

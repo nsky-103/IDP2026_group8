@@ -9,15 +9,15 @@ heatmap therefore folds the recording into rows, like lines of text
 the coarse time and its column the time within that row, so the whole recording is seen
 as a compact block instead of a long strip.
 
-The colour of a cell is chosen in the settings. By default it is the peak-to-peak
+The color of a cell is chosen in the settings. By default it is the peak-to-peak
 amplitude of Sensor~2 in the cell, the difference between the largest maximum and the
 smallest minimum of the \SI{1}{\kilo\hertz} summary; Sensor~1 can be chosen instead.
-After detection the colour switches to the number of detected pieces per cell. The
-colour scale is Cividis, which is readable with colour-vision deficiency. The heatmap
+After detection the color switches to the number of detected pieces per cell. The
+color scale is Cividis, which is readable with color-vision deficiency. The heatmap
 needs the \SI{1}{\kilo\hertz} summary and appears when it is ready.
 
 The heatmap is also a way to move through the recording. The current viewing window is
-outlined in every row it touches, and a click on a cell centres the window on that cell,
+outlined in every row it touches, and a click on a cell centers the window on that cell,
 keeping its width (Section~\ref{sec:vis-overview}). The user can thus see where the
 suctions are and jump to them directly. Plotly heatmaps do not report clicks on a cell,
 so an invisible marker is placed on every cell to receive the click and show the time
