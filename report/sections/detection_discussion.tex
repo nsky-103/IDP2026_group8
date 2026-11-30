@@ -1,5 +1,3 @@
-\subsection{Detection and classification}
-\label{sec:detection-discussion}
 The main problem is that water after tissue is labelled as tissue. All 4 water events right after the tissue in
 the Big pieces recording passed the two-channel check.
 A shape rule could fix this: water events look noisier (AUC 0.80 against no-dye pieces).
@@ -22,7 +20,4 @@ Some levels are fixed. The no-dye level is given in counts, so it only holds for
 recordings it was made from; with another gain it must be measured again from a water-only
 recording. The $10\sigma$ threshold also misses part of the dim signal: at middle concentration
 10--27\,\% of the signal is outside the events. No whole piece was lost, so this matters only
-for the area, but a lower threshold would also pick up more water noise.
-
-Finally, when \texttt{adc1} does not respond, dim events can only be
-\texttt{undecided}. This needs a working second channel and cannot be fixed in software.
+for the area, but a lower threshold would also pick up more water noise. Finally, when \texttt{adc1} does not respond, dim events can only be \texttt{undecided}; this needs a working second channel and cannot be fixed in software.

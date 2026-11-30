@@ -1,0 +1,63 @@
+\subsection{Visualizer}
+\label{sec:visualizer-methods}
+Large Marginum CSV files are several gigabytes at \SI{50}{\kilo\hertz}, so they cannot be loaded
+and plotted as one dense series in a browser. We built an interactive Streamlit application
+with three aims: to check the detected pieces against the raw signal, to find where in a long
+recording the suctions happen, and to try detection parameters without leaving the browser.
+From these we set three requirements: something must be on screen within seconds even for a
+multi-gigabyte file, a zoomed view must show the exact samples and not an approximation, and
+every detected piece must be reachable with one click. We used Streamlit because the whole tool
+is written in Python and calls the analysis code in \texttt{core/} directly, so the viewer and
+the command line (\texttt{tools/run\_pipeline.py}) give the same pieces.
+
+The page has three columns (Figure~\ref{fig:vis-layout}). The left column holds the settings:
+loading a recording, the channels, the heatmap, and the detection parameters with the
+\emph{Detect peaks} button. The centre column holds the overview of the whole recording and the
+detail window below it. The right column holds the activity heatmap and the results: the
+selected piece, the list of pieces and the detection summary. Each area is one module in
+\texttt{panels/}, and everything that must survive Streamlit's re-runs is kept in
+\texttt{state.py}. Detection algorithms are registered in \texttt{detectors.py} as a function with
+a list of parameters, and every algorithm returns the same table of events, so a new algorithm
+needs no interface code; at present only the pipeline of
+Sections~\ref{sec:detection-methods} and~\ref{sec:amount-methods} is registered. The amount of
+tissue is not shown in the viewer, because the area per millilitre depends on the concentration.
+
+\begin{figure}[H]
+  \centering
+  \setlength{\fboxsep}{0pt}%
+  \fbox{\includegraphics[width=0.62\linewidth]{img/app.pdf}}
+  \caption{The visualizer. Left: loading and settings. Centre: overview of the whole
+           recording with the viewing window, and the detail window. Right: activity
+           heatmap and the detected pieces.}
+  \label{fig:vis-layout}
+\end{figure}
+
+Opening a file follows a coarse-first path in a background job. A lightweight preview and the
+row index appear first, so the user can browse immediately. The recording is then reduced to a
+\SI{1}{\kilo\hertz} summary (mean and envelope), which detection and the accurate detail views
+need, and the index and summary are cached on disk so that later opens skip most of the work.
+The overview shows the whole recording from at most 4000 points, each with the minimum and
+maximum of the samples it stands for, so short peaks stay visible even in a recording of
+several hours. A frame on the overview marks the \emph{viewing window}, which is shown in the
+detail window. The frame is dragged to move it, and its sides are dragged to change its width.
+The window is stored once in \texttt{state.py}, and every control (the frame, the width slider,
+the zoom and pan buttons, the heatmap and the list of pieces) changes it through the same
+function, so all views always show the same range.
+
+The detail window reads the exact samples of the window on demand. A short window can still hold
+hundreds of thousands of points, so the traces are downsampled for display with the
+Largest-Triangle-Three-Buckets (LTTB) algorithm of Steinarsson~\cite{steinarsson2013}. LTTB
+splits the series into buckets and keeps, in each bucket, the point that forms the largest
+triangle with the previously selected point and the average of the next bucket. At the same point
+budget it preserves peaks and troughs better than taking every $n$th sample, which matters when
+reviewing fluorescence spikes. After detection, accepted pieces are marked at their peaks and
+rejected peaks (water) in grey.
+
+The activity heatmap folds a recording of several hours into rows, like lines of text. Each row
+covers a fixed length of time (by default \SI{1}{\minute}, divided into 60 cells), so the whole
+recording is seen as a compact block. The colour of a cell is the peak-to-peak amplitude of
+Sensor~2, and after detection it is the number of detected pieces. A click on a cell centres the
+viewing window there, so the user can jump to the suctions directly. After detection, the accepted
+pieces (\texttt{dyed} and \texttt{solid\_no\_dye}) are listed as \texttt{E1}, \texttt{E2},
+\ldots, ordered by descending amplitude, and selecting a row centres the detail window on that
+piece.
