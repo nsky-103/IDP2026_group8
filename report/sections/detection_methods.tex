@@ -9,7 +9,7 @@ Brightness comes first: an event whose highest peak exceeds the no-dye level is 
 \texttt{dyed}. The no-dye level (68.9 counts) is the top 0.1\,\% of the peaks in the water-only
 recordings.
 
-A dim event is either tissue without dye or water, and we discriminate between them with a
+A dim event is either undyed tissue or water, and we discriminate between them with a
 two-channel check. Solid tissue also generates a peak on \texttt{adc1}, whereas water typically
 does not. The check passes if there is a peak on \texttt{adc1} that is at least 5\,\% of the
 height of the highest \texttt{adc2} peak and lies within \SI{\pm 20}{\milli\second} of it, after

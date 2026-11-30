@@ -3,7 +3,7 @@ The noise level $\sigma$ of \texttt{adc2} ranged from 0.51 to 4.03 counts over t
 recordings, and the median was 1.32 counts (Figure~\ref{fig:sigma-pieces}, left).
 Because $\sigma$ differs this much between recordings, the threshold $10\sigma$ is
 measured separately for each recording. When we used one common value (the median)
-instead, the number of pieces changed in 23 of the 28 recordings. For the
+instead, the number of events changed in 23 of the 28 recordings. For the
 \SI{4.7}{\hour} recording, it increased from 83 to 232. The common value was taken
 from these same recordings, so this is not an independent test. On the Big pieces
 recording, the filters lowered $\sigma$ of \texttt{adc2} only slightly, from 1.09 to
@@ -12,8 +12,8 @@ recording, the filters lowered $\sigma$ of \texttt{adc2} only slightly, from 1.0
 
 To see how much the threshold matters, we varied $k$ from 5 to 30, using the same
 value for all 28 recordings (Figure~\ref{fig:sigma-pieces}, right). At $k = 5$, noise
-peaks raised the count to 2142 pieces, compared with 977 at $k = 10$. From $k = 8$ to
-$k = 30$, the count grew slowly (954 to 1274 pieces), while the number of dyed pieces
+peaks raised the count to 2142 events, compared with 977 at $k = 10$. From $k = 8$ to
+$k = 30$, the count grew slowly (954 to 1274 events), while the number of \texttt{dyed} events
 kept increasing (557 to 1066). How the threshold changes the estimated amount is
 discussed together with the amount of tissue.
 
@@ -21,6 +21,6 @@ discussed together with the amount of tissue.
   \centering
   \includegraphics[width=\linewidth]{figures/partA_sigma_pieces.png}
   \caption{Left: noise level $\sigma$ of \texttt{adc2} for each of the 28 recordings.
-  Right: number of pieces and of dyed pieces over all 28 recordings for different $k$.}
+  Right: number of events and of \texttt{dyed} events over all 28 recordings for different $k$.}
   \label{fig:sigma-pieces}
 \end{figure}
