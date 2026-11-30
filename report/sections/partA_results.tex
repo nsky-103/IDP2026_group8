@@ -1,18 +1,21 @@
 % Part A. Included from detection_results.tex (start of "Noise level and detection").
-The noise level $\sigma$ of \texttt{adc2} ranges from 0.51 to 4.03 counts over the 28
-recordings, with a median of 1.32 counts (Figure~\ref{fig:sigma-pieces}, left), so the
-threshold $10\sigma$ is measured separately for each recording. Replacing it by one common
-value (the median) changes the number of pieces in 23 of the 28 recordings; for the
-\SI{4.7}{\hour} recording it rises from 83 to 232. The common value was taken from these
-recordings, so this is not an independent test. On the Big pieces recording, the filters lower
-$\sigma$ of \texttt{adc2} only slightly, from 1.09 to 1.03 counts, and the 20 tallest peaks
-keep a median of 96\,\% of their height (minimum 59\,\%).
+The noise level $\sigma$ of \texttt{adc2} ranged from 0.51 to 4.03 counts over the 28
+recordings, and the median was 1.32 counts (Figure~\ref{fig:sigma-pieces}, left).
+Because $\sigma$ differs this much between recordings, the threshold $10\sigma$ is
+measured separately for each recording. When we used one common value (the median)
+instead, the number of pieces changed in 23 of the 28 recordings. For the
+\SI{4.7}{\hour} recording, it increased from 83 to 232. The common value was taken
+from these same recordings, so this is not an independent test. On the Big pieces
+recording, the filters lowered $\sigma$ of \texttt{adc2} only slightly, from 1.09 to
+1.03 counts. The 20 tallest peaks kept a median of 96\,\% of their height (minimum
+59\,\%).
 
-To test how much the threshold matters, $k$ was varied from 5 to 30 with the same value for
-all 28 recordings (Figure~\ref{fig:sigma-pieces}, right). At $k = 5$, noise peaks inflate the
-count to 2142 pieces, against 977 at $k = 10$. Between $k = 8$ and $k = 30$ the count grows
-slowly (954 to 1274 pieces) while the number of dyed pieces keeps rising (557 to 1066). How
-the threshold changes the estimated amount is treated with the amount of tissue.
+To see how much the threshold matters, we varied $k$ from 5 to 30, using the same
+value for all 28 recordings (Figure~\ref{fig:sigma-pieces}, right). At $k = 5$, noise
+peaks raised the count to 2142 pieces, compared with 977 at $k = 10$. From $k = 8$ to
+$k = 30$, the count grew slowly (954 to 1274 pieces), while the number of dyed pieces
+kept increasing (557 to 1066). How the threshold changes the estimated amount is
+discussed together with the amount of tissue.
 
 \begin{figure}[ht]
   \centering
