@@ -58,7 +58,7 @@ def register_run(csv_path: Path, phase: str) -> None:
 
 
 def is_ready(run: str | None) -> bool:
-    """True when the run's 1 kHz summary is loaded (needed for detection and the heatmap)."""
+    """True when the run's 1 kHz summary is loaded (needed for detection)."""
     return bool(run) and runs().get(run, {}).get("phase") == "ready"
 
 

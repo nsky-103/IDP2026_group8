@@ -37,17 +37,18 @@ def render() -> Settings:
     channels = [name for i, name in enumerate((plots.SENSOR1, plots.SENSOR2), start=1)
                 if st.checkbox(f"Ch{i} · {name}", value=True)]
 
-    # Heatmap controls above Detection, collapsed like the other settings groups.
-    with st.expander("Heatmap settings"):
+    # Stable keys keep expanders from remounting closed on load/Detect st.rerun().
+    with st.expander("Heatmap settings", key="hm_settings_expander"):
         row_label = st.selectbox("Row length", list(heatmap.ROW_CHOICES), index=2, key="hm_row")
         cells = st.selectbox("Cells / row", [10, 20, 30, 60, 120], index=3, key="hm_cells")
         metrics = list(heatmap.METRICS)  # first entry (Sensor 2) is the default
         if not state.detection(state.active_run() or ""):
             metrics.remove(heatmap.EVENTS_METRIC)
-        # After a detection run, switch to the event counts (set before the widget is drawn).
-        if st.session_state.pop("_hm_metric_pending", None) in metrics:
-            st.session_state["hm_metric"] = heatmap.EVENTS_METRIC
-        if st.session_state.get("hm_metric") not in metrics:
+        # Apply Detect→events switch before the selectbox (widget value must already match).
+        pending = st.session_state.pop("_hm_metric_pending", None)
+        if pending in metrics:
+            st.session_state["hm_metric"] = pending
+        elif st.session_state.get("hm_metric") not in metrics:
             st.session_state["hm_metric"] = metrics[0]
         metric = st.selectbox("Colour by", metrics, key="hm_metric")
 
@@ -59,13 +60,13 @@ def render() -> Settings:
     if run and not state.is_ready(run):
         st.caption("Waiting for 1 kHz summary…")
     detector = next(iter(detectors.DETECTORS.values()))  # only one algorithm, so no picker
-    with st.expander("Detection parameters"):
+    with st.expander("Detection parameters", key="detection_params_expander"):
         if detector.description:
             st.caption(detector.description)
         params = {p.key: _param_widget(p, key=f"param_{detector.name}_{p.key}") for p in detector.params}
     show_rejected = st.checkbox("Show rejected / water (gray)", value=True)
 
-    with st.expander("Display settings"):
+    with st.expander("Display settings", key="display_settings_expander"):
         fs_hz = st.number_input("Sample rate (Hz)", value=float(signal_io.DEFAULT_FS_HZ),
                                 min_value=1.0, step=1000.0)
         max_points = st.slider("Max plot points (detail)", 2_000, 100_000, 20_000, 1_000)

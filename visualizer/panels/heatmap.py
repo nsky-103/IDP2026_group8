@@ -30,12 +30,9 @@ def _event_counts(run: str, bin_s: float, n_bins: int) -> np.ndarray:
 
 
 def render(recording: signal_io.Recording, run: str, total_s: float, settings) -> None:
-    """Peak-to-peak comes from the 1 kHz summary's min/max envelope (not full-rate samples)."""
+    """Always show the heatmap: summary when ready, otherwise rough preview."""
     with st.container(border=True, key="heatmap_box"):
         section("Activity heatmap")
-        if recording.phase != "ready" or recording.summary is None:
-            st.caption("Heatmap needs the 1 kHz summary (still building…).")
-            return
         row_s = settings.heatmap_row_s
         bin_s = row_s / settings.heatmap_cells
         n_bins = max(1, int(np.ceil(total_s / bin_s - 1e-9)))
@@ -43,13 +40,19 @@ def render(recording: signal_io.Recording, run: str, total_s: float, settings) -
         if kind == "events":
             values = _event_counts(run, bin_s, n_bins)
         else:
-            values = recording.binned_peak_to_peak(bin_s, channel=channel)
+            try:
+                values = recording.binned_peak_to_peak(bin_s, channel=channel)
+            except RuntimeError:
+                st.caption("Waiting for the first preview…")
+                return
+            if recording.phase != "ready" or recording.summary is None:
+                st.caption("Approximate — 1 kHz summary still building.")
 
         fig = plots.time_heatmap_figure(values, bin_s=bin_s, row_s=row_s, total_s=total_s,
                                         window=st.session_state.get("window"))
         key = state.chart_key("heatmap_chart", "_heatmap_chart_gen")
         box = {"height": MAX_HEIGHT} if fig.layout.height > MAX_HEIGHT else {}
-        with st.container(border=False, **box):
+        with st.container(border=False, key="heatmap_chart_box", **box):
             st.plotly_chart(
                 fig, width="stretch", key=key,
                 # A callback (not "rerun") runs before the overview slider is drawn,

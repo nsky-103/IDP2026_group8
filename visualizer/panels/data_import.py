@@ -51,24 +51,36 @@ def browse_csv_path() -> Path | None:
     """OS file dialog in a separate process; returns the chosen path (GitHub #20).
 
     Streamlit is not on the main thread, so in-process tkinter freezes on macOS.
+    Bring the dialog to the front: otherwise it often opens behind the browser.
     """
     system = platform.system()
     try:
         if system == "Darwin":
+            # Activate Finder first so "choose file" is not buried under Chrome/Streamlit.
             script = (
-                'set f to choose file with prompt "Choose a Marginum CSV" '
+                'tell application "Finder"\n'
+                "  activate\n"
+                '  set f to choose file with prompt "Choose a Marginum CSV" '
                 'of type {"csv", "public.comma-separated-values-text"}\n'
+                "end tell\n"
                 "POSIX path of f"
             )
             out = subprocess.check_output(["osascript", "-e", script], text=True, timeout=120)
             path = Path(out.strip())
             return path if path.is_file() else None
         if system == "Windows":
+            # Owner form with TopMost so OpenFileDialog is not behind the browser.
             ps = (
                 "Add-Type -AssemblyName System.Windows.Forms; "
                 "$d = New-Object System.Windows.Forms.OpenFileDialog; "
                 "$d.Filter = 'CSV (*.csv)|*.csv'; "
-                "if ($d.ShowDialog() -eq 'OK') { $d.FileName }"
+                "$f = New-Object System.Windows.Forms.Form; "
+                "$f.TopMost = $true; "
+                "$f.ShowInTaskbar = $false; "
+                "$f.WindowState = 'Minimized'; "
+                "$f.Show(); $f.Hide(); "
+                "if ($d.ShowDialog($f) -eq 'OK') { $d.FileName }; "
+                "$f.Dispose()"
             )
             out = subprocess.check_output(
                 ["powershell", "-NoProfile", "-Command", ps], text=True, timeout=120,
@@ -80,7 +92,9 @@ def browse_csv_path() -> Path | None:
             "import tkinter as tk\n"
             "from tkinter import filedialog\n"
             "r = tk.Tk(); r.withdraw()\n"
-            "p = filedialog.askopenfilename(filetypes=[('CSV', '*.csv')])\n"
+            "r.attributes('-topmost', True)\n"
+            "r.lift(); r.focus_force()\n"
+            "p = filedialog.askopenfilename(parent=r, filetypes=[('CSV', '*.csv')])\n"
             "print(p or '')\n"
         )
         out = subprocess.check_output(["python3", "-c", helper], text=True, timeout=120)
@@ -109,7 +123,12 @@ def render_import() -> None:
     with c2:
         st.caption("Browse passes the path only — no multi-GB upload copy.")
 
-    with st.expander("…or paste a local path", expanded=not state.runs()):
+    # Key keeps open/closed state across load milestone reruns; default open only when empty.
+    with st.expander(
+        "…or paste a local path",
+        expanded=not state.runs(),
+        key="paste_path_expander",
+    ):
         path_text = st.text_input(
             "Path to CSV",
             value=st.session_state.get(

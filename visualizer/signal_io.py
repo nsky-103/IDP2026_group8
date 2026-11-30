@@ -309,20 +309,50 @@ class Recording:
         return result
 
     def binned_peak_to_peak(self, bin_s: float, channel: int = 1) -> np.ndarray:
-        """Peak-to-peak per ``bin_s`` from the 1 kHz summary (max−min envelope)."""
-        if self.summary is None:
-            raise RuntimeError("1 kHz summary required for heatmap (wait until ready)")
-        fs = self.summary_fs_hz
-        lo = np.asarray(self.summary["min"][:, channel], dtype=np.float64)
-        hi = np.asarray(self.summary["max"][:, channel], dtype=np.float64)
-        bin_n = max(1, int(round(bin_s * fs)))
-        n = len(lo)
-        n_bins = -(-n // bin_n)
-        out = np.empty(n_bins, dtype=np.float64)
-        for i in range(n_bins):
-            a = i * bin_n
-            b = min(n, a + bin_n)
-            out[i] = float(hi[a:b].max()) - float(lo[a:b].min())
+        """Peak-to-peak per ``bin_s`` for the activity heatmap.
+
+        Prefers the 1 kHz summary (including a partial summarize). Falls back to
+        the rough preview so the heatmap can stay on screen while loading.
+        """
+        bin_s = max(float(bin_s), 1e-6)
+        last = self._summary_finished_len() if self.summary is not None else 0
+        if last > 0:
+            fs = self.summary_fs_hz
+            lo = np.asarray(self.summary["min"][:last, channel], dtype=np.float64)
+            hi = np.asarray(self.summary["max"][:last, channel], dtype=np.float64)
+            bin_n = max(1, int(round(bin_s * fs)))
+            n = len(lo)
+            n_bins = -(-n // bin_n)
+            out = np.empty(n_bins, dtype=np.float64)
+            for i in range(n_bins):
+                a = i * bin_n
+                b = min(n, a + bin_n)
+                out[i] = float(hi[a:b].max()) - float(lo[a:b].min())
+            return out
+
+        if self.preview is None:
+            raise RuntimeError("No preview or summary available for the heatmap yet")
+        pv = self.preview
+        t = np.asarray(pv["t"], dtype=np.float64)
+        if channel == 0:
+            lo = np.asarray(pv["adc1_min"], dtype=np.float64)
+            hi = np.asarray(pv["adc1_max"], dtype=np.float64)
+        else:
+            lo = np.asarray(pv["adc2_min"], dtype=np.float64)
+            hi = np.asarray(pv["adc2_max"], dtype=np.float64)
+        if len(t) == 0:
+            return np.zeros(1, dtype=np.float64)
+        ptp = hi - lo
+        end_s = float(t[-1]) + bin_s
+        n_bins = max(1, int(np.ceil(end_s / bin_s - 1e-9)))
+        out = np.zeros(n_bins, dtype=np.float64)
+        counts = np.zeros(n_bins, dtype=np.int32)
+        idx = np.clip((t / bin_s).astype(np.int64), 0, n_bins - 1)
+        for i, v in zip(idx, ptp):
+            if v > out[i]:
+                out[i] = v
+            counts[i] += 1
+        out[counts == 0] = np.nan
         return out
 
 
