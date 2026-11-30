@@ -2,13 +2,14 @@
 \label{sec:detection-results}
 \input{sections/partA_results}
 
-In the Big pieces recording, every piece was found (Figure~\ref{fig:detection}); in the high
-section two pieces were split in two, giving 17 events. 41 of the 45 dyed pieces were labelled
-\texttt{dyed}. The other events in these sections were below the no-dye level and labelled
-\texttt{solid\_no\_dye}, so all were counted as tissue. All 15 undyed pieces were labelled
-\texttt{solid\_no\_dye}. However, all 4 water events after the tissue passed the two-channel
-check and were labelled \texttt{solid\_no\_dye} as well. In the water-only recording, 1 of 39
-events reached the no-dye level.
+In the Big pieces recording, every piece was found (Figure~\ref{fig:detection}).
+In the high section, two pieces were split in two, which gave 17 events. Of the 45
+dyed pieces, 41 were labelled \texttt{dyed}. The other events in these sections were
+below the no-dye level and were labelled \texttt{solid\_no\_dye}, so all of them were
+counted as tissue. All 15 undyed pieces were labelled \texttt{solid\_no\_dye}.
+However, all 4 water events after the tissue also passed the two-channel check and
+were labelled \texttt{solid\_no\_dye}. In the water-only recording, 1 of 39 events
+reached the no-dye level.
 
 \begin{figure}[H]
   \centering
@@ -19,9 +20,10 @@ events reached the no-dye level.
 \end{figure}
 
 The pipeline ran to the end on all 29 recordings
-(Table~\ref{tab:allrecordings}). In the 28 recordings where \texttt{adc1} responds, the chance
-rate was at most 15\,\% (median 5\,\%), so the two-channel check was used in all of them, and 82\,\%
-of the \texttt{dyed} pieces also passed the check (62--100\,\% per recording).
+(Table~\ref{tab:allrecordings}). In the 28 recordings where \texttt{adc1} responds,
+the chance rate was at most 15\,\% (median 5\,\%), so the two-channel check could be
+used in all of them. In these recordings, 82\,\% of the \texttt{dyed} pieces also
+passed the check (62--100\,\% per recording).
 
 \begin{table}[H]
   \centering
@@ -40,12 +42,13 @@ of the \texttt{dyed} pieces also passed the check (62--100\,\% per recording).
   \end{tabular}
 \end{table}
 
-To see what the two less obvious steps add, we ran the same recordings with a simpler version of
-each step and everything else unchanged (\texttt{tools/benchmark\_methods.py};
-Table~\ref{tab:simple}). For $\sigma$, the simple version uses all \SI{200}{\milli\second}
-blocks, including the idle ones. For the two-channel check, it looks for any \texttt{adc1} peak
-within \SI{\pm 20}{\milli\second} of the largest \texttt{adc2} peak, without the lag correction
-and the 5\,\% height condition.
+To see what the two less obvious steps add, we ran the same recordings with a
+simpler version of each step, keeping everything else unchanged
+(\texttt{tools/benchmark\_methods.py}; Table~\ref{tab:simple}). For $\sigma$, the
+simple version used all \SI{200}{\milli\second} blocks, including the idle ones. For
+the two-channel check, it looked for any \texttt{adc1} peak within
+\SI{\pm 20}{\milli\second} of the largest \texttt{adc2} peak, without the lag
+correction and the 5\,\% height condition.
 
 \begin{table}[H]
   \centering
@@ -64,10 +67,11 @@ and the 5\,\% height condition.
   \end{tabular}
 \end{table}
 
-With all blocks, idle periods make $\sigma$ too small. The threshold then falls below the water
-wiggles, and separate pieces join: in one demo recording with long idle periods all 48 events
-became one. With the simple two-channel check, small \texttt{adc1} noise peaks pass more often
-by chance; in the \SI{4.7}{\hour} recording the chance rate reached 40\,\%, so the check could
-not be used there, and fewer dyed pieces were confirmed. In the Big pieces recording, both
-simple versions gave the same labels as the current ones, so the gain shows only in the
-other recordings.
+When all blocks are used, the idle periods make $\sigma$ too small. The threshold
+then falls below the water wiggles, and separate pieces are joined together. In one
+demo recording with long idle periods, all 48 events became one. With the simple
+two-channel check, small \texttt{adc1} noise peaks pass by chance more often. In the
+\SI{4.7}{\hour} recording, the chance rate reached 40\,\%, so the check could not be
+used there, and fewer dyed pieces were confirmed. In the Big pieces recording, both
+simple versions gave the same labels as the current ones, so the benefit appears only
+in the other recordings.

@@ -19,16 +19,25 @@
     \bottomrule
   \end{tabular}
 \end{table}
-The first open takes \SI{9.1}{\second} (Table~\ref{tab:speed}). The visualizer starts the worker
-processes when it opens, so after choosing a file the user waits \SI{7.4}{\second}. After that,
-the 1\,kHz signal and the Part A result come from the cache, so the file opens in
-\SI{1.1}{\second}. The results are the same with and
-without the cache, and the 1\,kHz signal matches the CSV.
 
-For comparison, simpler readers that go through the file in one process would take about
-\SI{490}{\second} (Python \texttt{csv} module) and \SI{33}{\second} (pandas in chunks),
-estimated from the first \SI{200}{\mega\byte}. With the file in memory, reducing it to 1\,kHz in
-parallel takes \SI{11.7}{\second} with the pandas parser and \SI{2.6}{\second} with the compiled one (numba). Part A was made faster without changing its output (banded solver, vectorised median filter, channels in parallel threads): for the \SI{4.7}{\hour} recording it took \SI{1.71}{\second} before and \SI{0.62}{\second} after on a MacBook, and about \SI{3.5}{\second} before and \SI{2.0}{\second} after on a Windows laptop, and over all recordings compared on the MacBook it was 2.7 times faster.
+Opening the file for the first time took \SI{9.1}{\second} (Table~\ref{tab:speed}).
+The worker processes are started when the visualizer is opened, so the time the user
+actually waits after choosing a file is \SI{7.4}{\second}. From the second time on,
+the 1\,kHz signal and the Part A result are read from the cache, and the file opens
+in \SI{1.1}{\second}. We confirmed that the results are the same with and without
+the cache, and that the 1\,kHz signal agrees with the CSV.
+
+For comparison, reading the file in a single process would take about
+\SI{490}{\second} with the Python \texttt{csv} module and \SI{33}{\second} with
+pandas (in chunks), estimated from the first \SI{200}{\mega\byte}. When the file is
+already in memory, reducing it to 1\,kHz in parallel took \SI{11.7}{\second} with the
+pandas parser and \SI{2.6}{\second} with the compiled parser (numba).
+
+Part A was also made faster without changing its output, by using a banded solver,
+a vectorised median filter, and running the channels in parallel threads. For the
+\SI{4.7}{\hour} recording, it went from \SI{1.71}{\second} to \SI{0.62}{\second} on
+a MacBook, and from about \SI{3.5}{\second} to \SI{2.0}{\second} on a Windows laptop.
+Over all recordings compared on the MacBook, it was 2.7 times faster.
 
 \input{sections/detection_results}
 
