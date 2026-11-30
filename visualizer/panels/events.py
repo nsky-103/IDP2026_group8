@@ -33,7 +33,11 @@ def render_detection_totals(run: str) -> None:
 
     n_valid = int(detection.events["valid"].sum()) if "valid" in detection.events else 0
     n_all = len(detection.events)
-    with st.expander(f"Detection summary · {n_valid} valid / {n_all} total", expanded=False):
+    # Fixed key so count changes in the label do not remount/close the expander.
+    with st.expander(
+        f"Detection summary · {n_valid} valid / {n_all} total",
+        key="detection_summary_expander",
+    ):
         for name, value in detection.summary.items():
             if str(name).lower().startswith("amount"):
                 continue  # hide size/amount estimates in the UI
@@ -52,7 +56,7 @@ def render_list(run: str, total_s: float) -> None:
     events = state.accepted_events(run)
     detection = state.detection(run)
     n = len(events)
-    with st.expander(f"Events · {n}", expanded=False):
+    with st.expander(f"Events · {n}", key="events_list_expander"):
         st.caption("largest first")
         if detection is None:
             st.caption("Run **Detect peaks** to list events (after the 1 kHz summary is ready).")
