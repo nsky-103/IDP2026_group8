@@ -1,16 +1,6 @@
 % Part A. Included from discussion.tex with \input{sections/partA_discussion}.
-The median and Savitzky--Golay filters remove noise, but they also trim the top of narrow
-peaks: the 20 tallest peaks of the Big pieces recording keep a median of 96\,\% of their height,
-and the worst one only 59\,\%. The heights and areas used for the amount are therefore a little
-too low for narrow peaks. A shorter Savitzky--Golay window, or no median filter, would keep the
-peaks but lets more noise through, and we did not test which setting is best for the amount.
+The median and Savitzky--Golay filters remove noise, but they also clip the tops of narrow
+peaks. In the Big pieces recording, the 20 tallest peaks retain a median of 96\,\% of their height,
+and the worst case drops to 59\,\%. As a result, the peak heights and areas used to estimate tissue amount are slightly underestimated for narrow peaks. Using a shorter Savitzky--Golay window or skipping the median filter would preserve these peaks, though it would let more noise through. We did not test which filter setting is best for the amount estimate.
 
-The noise level $\sigma$ is measured from each recording, which is needed: it differs by a factor
-of 8, and one common value changes the piece count in 23 of 28 recordings. However, $\sigma$ is
-only measured correctly if the recording has quiet parts. In a recording with flow all the
-time, the quietest blocks still contain signal, $\sigma$ is too high and small pieces are lost.
-The factor $k = 10$ is the same for all recordings, and the piece count changes with $k$
-(Figure~\ref{fig:sigma-pieces}); with no known number of pieces in the dense recordings we cannot
-say which $k$ is right. A recording with known pieces and several flow rates would show it, and a
-noise level measured from a short recording without suction at the start of each session would not
-depend on quiet blocks inside the suction.
+Measuring the noise level $\sigma$ individually for each recording is essential. Across our recordings, $\sigma$ varies by a factor of 8, and using a single fixed value changes the number of events in 23 of the 28 recordings. However, this measurement is only accurate when a recording contains quiet intervals. If suction flow is continuous, even the quietest blocks still contain signal. This inflates $\sigma$ and causes small pieces to be missed. We also used the same multiplier ($k = 10$) for all recordings, even though the number of events changes with $k$ (Figure~\ref{fig:sigma-pieces}). Without knowing the true piece count in dense recordings, we cannot determine the optimal $k$. Future tests using known piece counts at various flow rates would help find the best setting. Additionally, measuring $\sigma$ from a short baseline recording before suction begins would avoid the need for quiet intervals during surgery.

@@ -9,3 +9,4 @@
 .vscode/
 report/out/
 !img/*.pdf
+*.bbl

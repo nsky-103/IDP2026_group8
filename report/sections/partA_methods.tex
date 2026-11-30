@@ -1,21 +1,21 @@
 % Part A. Included from methods.tex with \input{sections/partA_methods}.
 \subsection{Preprocessing and noise level (Part A)}
 \label{sec:threshold}
-Part A works on the \SI{1}{\kilo\hertz} means of each channel. A median filter (3 samples)
-removes single-sample spikes, and a Savitzky--Golay filter (7 samples, order
-3)~\cite{savitzky1964} smooths small fluctuations. A slowly varying baseline is then
-subtracted. It is fitted by asymmetric least squares (ALS)~\cite{eilers2005} on
-\SI{10}{\hertz} block means (smoothness $\lambda = 10^{5}$, asymmetry $p = 0.01$, 10
-iterations) and interpolated back to \SI{1}{\kilo\hertz}. Samples above the fitted curve get a
-small weight, so the baseline follows the signal from below and is not pulled up by the
-peaks. If the median ratio \texttt{adc1}/\texttt{adc2} at the 50 largest \texttt{adc2} peaks
-is below 0.1, \texttt{adc1} is not used for the two-channel check.
+A median filter (3 points) is used in Part A to eliminate single-point outliers. Further
+smoothing is then done with a Savitzky--Golay filter (7 points, 3rd
+order)~\cite{savitzky1964}. A slowly varying baseline is then modelled and removed. Asymmetric
+least squares (ALS)~\cite{eilers2005} is used to calculate this baseline on \SI{10}{\hertz}
+averaged data ($\lambda = 10^{5}$, $p = 0.01$, 10 iterations), which is then interpolated back
+to the \SI{1}{\kilo\hertz} sampling rate. Points above the modelled baseline are given a small
+weight, so the baseline follows the signal from below and is not pulled up by the signal's
+peaks. If the median value of \texttt{adc1}/\texttt{adc2} for the 50 highest \texttt{adc2} peaks
+is less than 0.1, \texttt{adc1} is not used in the two-channel check.
 
-The noise level $\sigma$ of each channel is estimated from the cleaned signal itself. The
-signal is divided into \SI{200}{\milli\second} blocks, blocks whose standard deviation is
-below half the median block standard deviation are dropped as idle (no flow), and $\sigma$ is
-the root mean square of the standard deviations of the quietest 10\,\% of the remaining
-blocks. Part B detects peaks whose prominence exceeds $k\sigma$ with $k = 10$. All settings
-are the same for every recording: $k = 10$, and the grouping gap and the no-dye level given
-with Part B. Only $\sigma$ differs between recordings, and it is measured from each signal and
-not chosen by concentration.
+The noise level ($\sigma$) of each channel is calculated from the processed signal. The signal
+is divided into \SI{200}{\milli\second} blocks, and if the standard deviation of a block is less
+than half of the median block standard deviation, the block is classified as idle (no flow) and
+dropped. $\sigma$ is then the root mean square of the standard deviations of the quietest
+10\,\% of the remaining blocks. Part B identifies peaks whose prominence exceeds $k\sigma$,
+with $k = 10$. All settings stay the same for every recording: $k$ ($k = 10$), the grouping gap
+and the no-dye level (as described in Part B). Only $\sigma$ differs between recordings, and it
+is measured from each signal and not chosen by dye concentration.
