@@ -1,12 +1,13 @@
 \subsection{Amount of tissue}
 \label{sec:amount-results}
-When the concentration is known, the area scales with the amount with an error of 15--21\,\%
-(Table~\ref{tab:amount}, Figure~\ref{fig:amount}). But \SI{1}{\milli\litre} of high
-concentration gives 3.2 times the area of middle (dye ratio 4.8), so with one $k$ for both the
-error rises to 68\,\%. A re-suction gives 0.5--0.7 times the area of the first suction.
-With only four or five recordings per group, the 95\,\% prediction interval for a new recording
-is wide: a factor of 1.7 above and below the line for high, 2.0 for middle and 2.2 for the tumour
-(shaded in Figure~\ref{fig:amount}).
+When the concentration is known, the area scales with the amount with an error of
+15--21\,\% (Table~\ref{tab:amount}, Figure~\ref{fig:amount}). However,
+\SI{1}{\milli\litre} of high concentration gave 3.2 times the area of middle
+concentration (dye ratio 4.8), so when we used one $k$ for both, the error rose to
+68\,\%. A re-suction gave 0.5--0.7 times the area of the first suction. Because there
+were only four or five recordings per group, the 95\,\% prediction interval for a new
+recording is wide. It is a factor of 1.7 above and below the line for high, 2.0 for
+middle, and 2.2 for the tumour (shaded in Figure~\ref{fig:amount}).
 
 \begin{figure}[H]
   \centering
@@ -34,15 +35,16 @@ is wide: a factor of 1.7 above and below the line for high, 2.0 for middle and 2
   \end{tabular}
 \end{table}
 
-No concentration-free measure worked for both sets: area\,/\,height gave 19\,\% for the known
-volumes but 46\,\% for the tumour, and the widths 31--71\,\%. Only the count was usable in both
-(32\,\% and 11\,\%).
+No concentration-free measure worked for both sets. Area\,/\,height gave 19\,\% for the
+known volumes but 46\,\% for the tumour, and the widths gave 31--71\,\%. Only the
+count was usable in both (32\,\% and 11\,\%).
 
-Compared with the known volumes (high), the tumour gives three times more pieces per unit amount
-and half the peak height, but about the same area (\num{2.50e6} counts\,ms per gram vs
-\num{2.39e6} per millilitre). The median peak width is \SI{12}{\milli\second} for the tumour and
-28--\SI{30}{\milli\second} for the known volumes. At middle concentration, 10--27\,\% of the
-signal above $3\sigma$ lies outside the events (high: 3--9\,\%). The threshold therefore matters
-more for middle concentration: changing it from $10\sigma$ to $5\sigma$ or $20\sigma$ changes the
-area of the first suction by at most 10\,\% at high concentration but by 6--23\,\% at middle
-concentration (known volumes).
+Compared with the known volumes (high), the tumour gave three times more pieces per
+unit amount and half the peak height, but about the same area
+(\num{2.50e6} counts\,ms per gram vs \num{2.39e6} per millilitre). The median peak
+width was \SI{12}{\milli\second} for the tumour and 28--\SI{30}{\milli\second} for the
+known volumes. At middle concentration, 10--27\,\% of the signal above $3\sigma$ lay
+outside the events (high: 3--9\,\%). The threshold therefore matters more for middle
+concentration. Changing it from $10\sigma$ to $5\sigma$ or $20\sigma$ changed the area
+of the first suction by at most 10\,\% at high concentration, but by 6--23\,\% at
+middle concentration (known volumes).
