@@ -50,8 +50,8 @@ Largest-Triangle-Three-Buckets (LTTB) algorithm of Steinarsson~\cite{steinarsson
 splits the series into buckets and keeps, in each bucket, the point that forms the largest
 triangle with the previously selected point and the average of the next bucket. At the same point
 budget it preserves peaks and troughs better than taking every $n$th sample, which matters when
-reviewing fluorescence spikes. After detection, accepted pieces are marked at their peaks and
-rejected peaks (water) in grey.
+reviewing fluorescence spikes (Figure~\ref{fig:lttb}). After detection, accepted pieces are
+marked at their peaks and rejected peaks (water) in grey.
 
 The activity heatmap folds a recording of several hours into rows, like lines of text. Each row
 covers a fixed length of time (by default \SI{1}{\minute}, divided into 60 cells), so the whole
