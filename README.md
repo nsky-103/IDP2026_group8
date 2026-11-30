@@ -17,7 +17,7 @@ Contents: [Requirements](#requirements) · [Setup](#setup) · [Data](#data-infor
 |---|---|
 | Python | 3.11 (other 3.10+ versions are likely to work but are not tested) |
 | OS | Tested on Windows 11 and macOS |
-| Memory | 8 GB is enough; the 7.6 GB recording peaks at about 4.6 GB (3.6 GB main + 0.26 GB per worker) |
+| Memory | The 7.6 GB recording peaks at about 3.1 GB in the main process + 0.45 GB per worker (`tools/benchmark_io.py`, which also counts its own copies): about 4.9 GB with 4 workers, 6.7 GB with 8 |
 | Disk | Cache of about 270 MB per 4.7 h recording, in `~/.cache/idp2026` (outside the repository; safe to delete) |
 | Packages | `visualizer/requirements.txt`: numpy, pandas, scipy, pybaselines, streamlit, plotly, matplotlib, pyarrow, numba |
 

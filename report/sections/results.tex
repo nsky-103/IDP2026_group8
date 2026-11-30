@@ -10,22 +10,25 @@
     \toprule
     Step & First open (s) & Next open (s) \\
     \midrule
-    CSV $\rightarrow$ \SI{1}{\kilo\hertz} & 9.5 & 0.03 \\
-    Part A & 0.5 & 0.02 \\
+    Start the worker processes & 1.6 & 0 \\
+    CSV $\rightarrow$ \SI{1}{\kilo\hertz} & 5.7 & 0.03 \\
+    Part A & 0.7 & 0.02 \\
     Part B & 1.1 & 1.1 \\
     \midrule
-    Total & 11.1 & 1.2 \\
+    Total & 9.1 & 1.1 \\
     \bottomrule
   \end{tabular}
 \end{table}
-The first open takes \SI{11.1}{\second} (Table~\ref{tab:speed}). After that, the 1\,kHz signal and the Part A result
-come from the cache, so the file opens in \SI{1.2}{\second}. The results are the same with and
+The first open takes \SI{9.1}{\second} (Table~\ref{tab:speed}). The viewer starts the worker
+processes when it opens, so after choosing a file the user waits \SI{7.4}{\second}. After that,
+the 1\,kHz signal and the Part A result come from the cache, so the file opens in
+\SI{1.1}{\second}. The results are the same with and
 without the cache, and the 1\,kHz signal matches the CSV.
 
 For comparison, simpler readers that go through the file in one process would take about
-\SI{514}{\second} (Python \texttt{csv} module) and \SI{35}{\second} (pandas in chunks),
+\SI{490}{\second} (Python \texttt{csv} module) and \SI{33}{\second} (pandas in chunks),
 estimated from the first \SI{200}{\mega\byte}. With the file in memory, reducing it to 1\,kHz in
-parallel takes \SI{12.5}{\second} with the pandas parser and \SI{4.9}{\second} with the compiled one (numba). Part A was made faster without changing its output (banded solver, vectorised median filter, channels in parallel threads): for the \SI{4.7}{\hour} recording it took \SI{1.71}{\second} before and \SI{0.62}{\second} after on a MacBook, and about \SI{3.5}{\second} before and \SI{2.0}{\second} after on a Windows laptop, and over all recordings compared on the MacBook it was 2.7 times faster.
+parallel takes \SI{11.7}{\second} with the pandas parser and \SI{2.6}{\second} with the compiled one (numba). Part A was made faster without changing its output (banded solver, vectorised median filter, channels in parallel threads): for the \SI{4.7}{\hour} recording it took \SI{1.71}{\second} before and \SI{0.62}{\second} after on a MacBook, and about \SI{3.5}{\second} before and \SI{2.0}{\second} after on a Windows laptop, and over all recordings compared on the MacBook it was 2.7 times faster.
 
 \input{sections/detection_results}
 
